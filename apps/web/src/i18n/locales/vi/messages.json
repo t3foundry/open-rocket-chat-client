@@ -135,7 +135,8 @@
     "retry": "Thử lại",
     "encryptedFile": "Tệp đã mã hóa — nhấp để giải mã bên dưới",
     "clickToDecrypt": "Nhấp để giải mã và tải xuống",
-    "balanceExhausted": "Số dư của kênh này đã hết. Hãy nhờ chủ kênh nạp thêm rồi thử lại."
+    "balanceExhausted": "Số dư của kênh này đã hết. Hãy nhờ chủ kênh nạp thêm rồi thử lại.",
+    "encryptedFileInThread": "Tệp đã mã hóa — chưa hỗ trợ giải mã tệp trong chuỗi thảo luận"
   },
   "attachments_other": "{{count}} tệp đính kèm"
 }

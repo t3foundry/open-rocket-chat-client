@@ -104,3 +104,21 @@ export function parseEncryptedFileRecord(text: string): EncryptedRecord | null {
     return null;
   }
 }
+
+/** How a message body is shown: as written, as a Tasra text record to decrypt, or as an encrypted file. */
+export type TasraBody =
+  { kind: 'plain' } | { kind: 'encrypted'; record: EncryptedRecord | null } | { kind: 'encryptedFile' };
+
+/**
+ * Classifies a message body. An `encrypted` body whose JSON does not parse
+ * carries a null record: it is still not shown as written.
+ */
+export function tasraBodyOf(text: string): TasraBody {
+  if (!looksEncrypted(text)) return { kind: 'plain' };
+  if (isEncryptedFileRecord(text)) return { kind: 'encryptedFile' };
+  try {
+    return { kind: 'encrypted', record: JSON.parse(text) as EncryptedRecord };
+  } catch {
+    return { kind: 'encrypted', record: null };
+  }
+}

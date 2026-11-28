@@ -1,11 +1,17 @@
+import type { Message } from '@open-rocket-chat/client-sdk';
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { AttachmentDropZone } from '@/features/messages/attachment-drop-zone';
 import { Composer } from '@/features/messages/composer';
+import { EncryptedMessageText } from '@/features/messages/encrypted-message-text';
 import { MessageBody } from '@/features/messages/message-body';
 import { useThreadMessages } from '@/features/messages/use-messages';
 import { canPostToRoom, useCapabilities } from '@/features/server/use-capabilities';
+import { useAutoDecryptTasra } from '@/features/tasra/auto-decrypt';
+import { tasraBodyOf } from '@/features/tasra/detect';
+import { useTasraSession } from '@/features/tasra/tasra-provider';
+import { useTasraSlot } from '@/features/tasra/use-tasra-channel';
 import { cn } from '@/lib/cn';
 import { Avatar } from '@/ui/avatar';
 import { Icons, Spinner } from '@/ui/icon';
@@ -59,6 +65,13 @@ export const ThreadPanel = ({
   // Memoised so the layout effect below runs on an actual change: a fresh empty
   // array on every render would re-pin the scroll position continuously.
   const messages = useMemo(() => data?.messages ?? [], [data]);
+
+  // A thread in an encrypted channel is encrypted too (the composer seals replies
+  // with the room's slot), and its messages are not in the timeline's list, so
+  // the pane decrypts its own. The plaintext lands in the shared cache.
+  const tasraSlot = useTasraSlot(room);
+  const tasraSession = useTasraSession();
+  useAutoDecryptTasra(messages, tasraSlot, tasraSession);
 
   // Before paint, so an arriving reply (stay pinned to the bottom) can be told
   // apart from a page of older ones being prepended (hold position).
@@ -140,10 +153,9 @@ export const ThreadPanel = ({
               </UserCard>
               <div className="min-w-0 flex-1">
                 <p className="text-xs font-semibold">{message.senderAlias || message.sender.displayName}</p>
-                <MessageBody
-                  text={message.text}
-                  mentions={message.mentions}
-                  channels={message.channels}
+                <ThreadMessageText
+                  message={message}
+                  tasraSlot={tasraSlot}
                   onOpenRoom={onOpenRoom}
                   className="text-sm break-words"
                 />
@@ -155,5 +167,49 @@ export const ThreadPanel = ({
 
       <Composer roomId={roomId} threadId={threadId} placeholder={t('thread.title')} disabled={!canPost} />
     </AttachmentDropZone>
+  );
+};
+
+const ThreadMessageText = ({
+  message,
+  tasraSlot,
+  onOpenRoom,
+  className,
+}: {
+  message: Message;
+  tasraSlot: `0x${string}` | null;
+  onOpenRoom: (roomId: string) => void;
+  className: string;
+}) => {
+  const { t } = useTranslation('messages');
+  const body = useMemo(() => tasraBodyOf(message.text), [message.text]);
+
+  if (body.kind === 'encrypted') {
+    return (
+      <EncryptedMessageText
+        record={body.record}
+        tasraSlot={tasraSlot}
+        message={message}
+        onOpenRoom={onOpenRoom}
+        className={className}
+      />
+    );
+  }
+  if (body.kind === 'encryptedFile') {
+    return (
+      <p className="text-content-muted flex items-center gap-1.5 text-sm italic">
+        <Icons.private size={14} />
+        {t('tasra.encryptedFileInThread')}
+      </p>
+    );
+  }
+  return (
+    <MessageBody
+      text={message.text}
+      mentions={message.mentions}
+      channels={message.channels}
+      onOpenRoom={onOpenRoom}
+      className={className}
+    />
   );
 };
