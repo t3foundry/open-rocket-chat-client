@@ -3,7 +3,14 @@ import { QueryClient } from '@tanstack/react-query';
 import { describe, expect, it, vi } from 'vitest';
 
 import { serverKeys } from '@/lib/query';
-import { patchMessage, removeMessage, syncMessageCollections, syncRoomFiles, upsertMessage } from '../message-cache';
+import {
+  belongsToTimeline,
+  patchMessage,
+  removeMessage,
+  syncMessageCollections,
+  syncRoomFiles,
+  upsertMessage,
+} from '../message-cache';
 
 const keys = serverKeys('server-1');
 const ROOM_ID = 'room-1';
@@ -257,5 +264,46 @@ describe('thread panes', () => {
 
     upsertMessage(client, keys, ROOM_ID, message({ id: 'm1' }));
     expect(threadItems(client, 't1').map((item) => item.id)).toEqual(['r1']);
+  });
+});
+
+describe('the timeline and thread replies', () => {
+  const timelineIds = (client: QueryClient): string[] =>
+    client
+      .getQueryData<{ pages: { items: Message[] }[] }>(keys.messages(ROOM_ID))
+      ?.pages.flatMap((page) => page.items.map((item) => item.id)) ?? [];
+
+  it('keeps a thread reply off the timeline: it belongs to its pane', () => {
+    const client = new QueryClient();
+    seedTimeline(client, [message({ id: 't1' })]);
+    seedThread(client, 't1', [[message({ id: 't1' })]]);
+
+    upsertMessage(client, keys, ROOM_ID, message({ id: 'r1', threadId: 't1', showInMainChannel: false }));
+    expect(timelineIds(client)).toEqual(['t1']);
+    expect(threadItems(client, 't1').map((item) => item.id)).toEqual(['t1', 'r1']);
+  });
+
+  it('puts a reply also sent to the channel on the timeline too', () => {
+    const client = new QueryClient();
+    seedTimeline(client, [message({ id: 't1' })]);
+
+    upsertMessage(client, keys, ROOM_ID, message({ id: 'r1', threadId: 't1', showInMainChannel: true }));
+    expect(timelineIds(client)).toEqual(['t1', 'r1']);
+  });
+
+  it('still appends a message that belongs to no thread', () => {
+    const client = new QueryClient();
+    seedTimeline(client, []);
+
+    upsertMessage(client, keys, ROOM_ID, message({ id: 'm1', threadId: null, showInMainChannel: false }));
+    expect(timelineIds(client)).toEqual(['m1']);
+  });
+
+  it.each([
+    [{ threadId: null, showInMainChannel: false }, true],
+    [{ threadId: 't1', showInMainChannel: false }, false],
+    [{ threadId: 't1', showInMainChannel: true }, true],
+  ])('belongsToTimeline(%o) is %s', (input, expected) => {
+    expect(belongsToTimeline(input)).toBe(expected);
   });
 });
