@@ -23,10 +23,14 @@ const MAX_PARALLEL_DECRYPT = MAX_BATCH;
  * Parses a message body into an `EncryptedRecord` or returns `null` if the
  * message is not a `tasra-encrypt/v2` record.
  */
-const parseRecord = (message: Message): EncryptedRecord | null => {
+export const parseRecord = (message: Message): EncryptedRecord | null => {
   if (!looksEncrypted(message.text)) return null;
   try {
-    return JSON.parse(message.text) as EncryptedRecord;
+    const record = JSON.parse(message.text) as EncryptedRecord;
+    // A file record carries no ciphertext of its own (the ciphertext is the
+    // uploaded blob): the file path decrypts it when the user asks, never this
+    // text pass, which would only fail it as "too short".
+    return record.envelope?.aesCiphertext ? record : null;
   } catch {
     return null;
   }
@@ -96,9 +100,7 @@ export const useAutoDecryptTasra = (
 
       // Intentionally not awaited: each decryption runs independently.
       void semaphore.current
-        .run(() =>
-          decryptMessage(record!, tasraSlot, { unwrapDataKey: tasraSession.unwrapDataKey }),
-        )
+        .run(() => decryptMessage(record!, tasraSlot, { unwrapDataKey: tasraSession.unwrapDataKey }))
         .then((text) => {
           decryptedCache.set(recordId, {
             text,

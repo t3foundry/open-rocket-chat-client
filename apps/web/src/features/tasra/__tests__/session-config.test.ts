@@ -6,7 +6,8 @@ vi.mock('@t3foundry/tasra-sdk/app/browser', () => ({
   createIndexedDbStore: vi.fn(),
 }));
 
-import { approvedAgentProfile, defaultVerificationPolicy } from '../session-config';
+import { agentProfileText, approvedAgentProfile, defaultVerificationPolicy } from '../session-config';
+import checkedInNetwork from '../network.json';
 
 describe('defaultVerificationPolicy', () => {
   it('is unset when the build names none', () => {
@@ -29,5 +30,18 @@ describe('approvedAgentProfile', () => {
 
   it('refuses a document that is not a service-profiles document', () => {
     expect(() => approvedAgentProfile('{"verifierAgents":[]}', 43113)).toThrow();
+  });
+});
+
+describe('agentProfileText', () => {
+  it('prefers the profile the build names', () => {
+    expect(agentProfileText('{"named":true}')).toBe('{"named":true}');
+  });
+
+  it('falls back to the checked-in profile, which approves the agent of the checked-in network', () => {
+    const profile = approvedAgentProfile(agentProfileText(''), checkedInNetwork.chainId);
+    const agent = checkedInNetwork.services.find((service) => service.kind === 'verifier-agent');
+    expect(profile.endpoint).toBe(agent?.url);
+    expect(profile.clientId).toBe(`decentralized_identifier:did:web:${new URL(agent!.url).hostname}`);
   });
 });

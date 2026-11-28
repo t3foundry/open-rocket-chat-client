@@ -5,6 +5,7 @@ import type { TypedDataSigner } from '@t3foundry/tasra-sdk/oid4vp';
 
 import { channelSessionOpener } from './channel-session';
 import type { ChannelUnwrapDeps } from './channel-unwrap';
+import checkedInAgentProfile from './agent-profile.json';
 import { resolveTasraDeployment } from './deployment';
 import { getTasraApplication } from './tasra-application';
 
@@ -41,6 +42,16 @@ export function defaultVerificationPolicy(raw: string): { committee: number; quo
   return { committee, quorum };
 }
 
+/**
+ * The build's agent approval: `VITE_TASRA_AGENT_PROFILE` when set, else the
+ * checked-in profile (`agent-profile.json`), which approves the verifier agent
+ * of the checked-in network manifest (Fuji). A build that names another
+ * network names its agent too; a mismatch is refused by {@link approvedAgentProfile}.
+ */
+export function agentProfileText(configured: string): string {
+  return configured || JSON.stringify(checkedInAgentProfile);
+}
+
 /** The single verifier agent `profileText` (an application service-profiles document) approves for `chainId`. */
 export function approvedAgentProfile(profileText: string, chainId: number) {
   if (!profileText) throw new Error('cannot decrypt: VITE_TASRA_AGENT_PROFILE is not set');
@@ -62,7 +73,7 @@ export function channelUnwrapDeps(options: {
   getCredential: (slotId: string) => Promise<string>;
 }): ChannelUnwrapDeps {
   const { deployment, keeperUrl } = resolveTasraDeployment();
-  const profile = approvedAgentProfile(env('VITE_TASRA_AGENT_PROFILE'), deployment.chainId);
+  const profile = approvedAgentProfile(agentProfileText(env('VITE_TASRA_AGENT_PROFILE')), deployment.chainId);
   const policy = defaultVerificationPolicy(env('VITE_TASRA_VERIFIER_POLICY'));
   const snapshotHosts = env('VITE_TASRA_SNAPSHOT_HOSTS')
     .split(',')
