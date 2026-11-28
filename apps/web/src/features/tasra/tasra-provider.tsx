@@ -92,6 +92,9 @@ export const TasraProvider = ({ children }: { children: ReactNode }) => {
       return unwrapper.unwrap(slotId, envelope);
     };
 
+    // The session is created and destroyed with this effect (its cleanup revokes the
+    // verifier sessions and destroys the keys), so it is set here rather than derived.
+    // eslint-disable-next-line react-hooks/set-state-in-effect
     setSession({
       identity,
       signer,

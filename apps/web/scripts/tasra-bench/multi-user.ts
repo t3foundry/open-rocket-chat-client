@@ -46,8 +46,8 @@ async function user(file: string, history: number, startAt: number, interval: nu
   const unwrapper = createChannelUnwrapper(channelUnwrapDeps());
   const live: number[] = [];
   const failures: string[] = [];
-  let joinMs = 0;
-  let historyMs = 0;
+  let joinMs: number;
+  let historyMs: number;
 
   const read = async (i: number): Promise<void> => {
     const plain = await decryptMessage(records[i]!, slot, { unwrapDataKey: unwrapper.unwrap });
