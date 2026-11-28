@@ -667,4 +667,3 @@ so agree on the construction channel-wide rather than per client.
 Server-side search indexes ciphertext, so search returns nothing useful in an
 encrypted channel. Search client-side over decrypted messages you already hold, or
 not at all.
-

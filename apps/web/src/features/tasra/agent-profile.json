@@ -1,0 +1,17 @@
+{
+  "schemaVersion": 1,
+  "chainId": 43113,
+  "registry": "0x2d6c6c2caab8a6f286d7005b58682518580e3acd",
+  "relayers": [],
+  "verifierAgents": [
+    {
+      "serviceId": "0xbf73206fb6de96daaf3718fe450ecfdd05663b50b0893231ce6cc7fb10afc2c9",
+      "owner": "0x7628e945646Ac49105EA299D191D497906f5b16b",
+      "revision": "1",
+      "manifestHash": "0xeccf65aafd35a5852bc72645d47f5ed370141871f4c55ecb7cb57a16c3cba58c",
+      "endpoint": "https://agent.t3-foundry.fuji.tasra.network",
+      "clientId": "decentralized_identifier:did:web:agent.t3-foundry.fuji.tasra.network"
+    }
+  ],
+  "vaultServices": []
+}

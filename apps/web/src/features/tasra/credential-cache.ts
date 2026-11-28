@@ -26,7 +26,9 @@ export const createCredentialCache = (issue: CredentialIssuer): CredentialCache 
       const issueStart = performance.now();
       const promise = issue(slotId)
         .then((credential) => {
-          console.log(`[tasra:timing]   gateway issueDocumentReader call: ${(performance.now() - issueStart).toFixed(1)}ms`);
+          console.log(
+            `[tasra:timing]   gateway issueDocumentReader call: ${(performance.now() - issueStart).toFixed(1)}ms`,
+          );
           return credential;
         })
         .catch((error: unknown) => {
