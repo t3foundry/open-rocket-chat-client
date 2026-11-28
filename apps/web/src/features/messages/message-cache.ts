@@ -52,6 +52,11 @@ export const upsertMessage = (queryClient: QueryClient, keys: ServerKeys, roomId
     const exists = current.pages.some((page) => page.items.some((item) => item.id === message.id));
     if (exists) return { ...current, pages };
 
+    // A thread reply belongs to its thread pane only, unless it was also sent to
+    // the channel. The server's timeline leaves such replies out as well, so
+    // appending one here would show it until the next reload and then lose it.
+    if (!belongsToTimeline(message)) return { ...current, pages };
+
     // Page 0 holds the newest window, and a new message belongs at its end.
     const first = pages[0];
     if (!first) return { ...current, pages };
@@ -66,6 +71,10 @@ export const upsertMessage = (queryClient: QueryClient, keys: ServerKeys, roomId
   syncMessageCollections(queryClient, keys, roomId, message);
   syncRoomFiles(queryClient, keys, roomId, message);
 };
+
+/** Whether a message is drawn on the main timeline: not a thread reply, or one also sent to the channel. */
+export const belongsToTimeline = (message: Pick<Message, 'threadId' | 'showInMainChannel'>): boolean =>
+  !message.threadId || message.showInMainChannel === true;
 
 /**
  * Carries a message into whichever thread panes are cached for the room.
