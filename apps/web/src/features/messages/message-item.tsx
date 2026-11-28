@@ -1,16 +1,14 @@
 import type { Message } from '@open-rocket-chat/client-sdk';
 import { format } from 'date-fns';
-import { useCallback, useEffect, useMemo, useRef, useSyncExternalStore, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { fileIconOf } from '@/features/media/file-icon';
 import { isPreviewable, mediaKindOf, useMediaStore, type MediaItem } from '@/features/media/media';
 import { UserCard } from '@/features/rooms/user-card';
 import { useClient } from '@/features/servers/server-scope';
-import { decryptMessage, decryptFile } from '@/features/tasra/crypto';
+import { decryptFile } from '@/features/tasra/crypto';
 import { isChannelBalanceError } from '@/features/tasra/channel-unwrap';
-import { decryptedCache } from '@/features/tasra/decrypt-cache';
-import { decryptFailures } from '@/features/tasra/decrypt-failures';
 import {
   looksEncrypted,
   isEncryptedFileRecord,
@@ -28,6 +26,7 @@ import { isBareBlock } from './body-shape';
 import { EmojiPicker } from './emoji-picker';
 import { EmojiText } from './emoji-text';
 import { ForwardDialog } from './forward-dialog';
+import { EncryptedMessageText } from './encrypted-message-text';
 import { MessageBody } from './message-body';
 import { mergeReactions } from './message-rows';
 import { PinnedQuote } from './pinned-quote';
@@ -159,76 +158,6 @@ export const MessageItem = ({
       return null;
     }
   }, [message.text, isTasraBody]);
-
-  type DecryptState =
-    | { status: 'idle' }
-    | { status: 'loading' }
-    | { status: 'decrypted'; text: string }
-    | { status: 'error'; error: string; balance: boolean };
-
-  const [decryptState, setDecryptState] = useState<DecryptState>({ status: 'idle' });
-
-  // Subscribe to cache changes so auto-decrypted text appears without a click.
-  // `useSyncExternalStore` re-renders the component whenever the cache writes
-  // an entry for this message's record id.
-  const cachedPlaintext = useSyncExternalStore(
-    decryptedCache.subscribe,
-    () => {
-      if (!tasraRecord) return null;
-      const cached = decryptedCache.get(tasraRecord.manifest.recordId);
-      if (cached && cached.version >= tasraRecord.manifest.version) {
-        return cached.text;
-      }
-      return null;
-    },
-    () => null, // SSR snapshot — not applicable.
-  );
-
-  // Why the auto-decrypter gave up on this message, if it did. Without this the
-  // message would read "Decrypting…" for ever.
-  const autoFailure = useSyncExternalStore(
-    decryptFailures.subscribe,
-    () => (tasraRecord ? (decryptFailures.get(tasraRecord.manifest.recordId) ?? null) : null),
-    () => null,
-  );
-  // What the body shows as the failure: the user's own attempt, else the automatic one.
-  const decryptFailure =
-    decryptState.status === 'error'
-      ? decryptState
-      : decryptState.status === 'idle' && autoFailure
-        ? { error: autoFailure.message, balance: autoFailure.balance }
-        : null;
-
-  const handleDecrypt = useCallback(async () => {
-    if (!tasraRecord || !tasraSlot) return;
-
-    setDecryptState({ status: 'loading' });
-
-    try {
-      const text = await decryptMessage(tasraRecord, tasraSlot, { unwrapDataKey: tasraSession.unwrapDataKey });
-
-      decryptedCache.set(tasraRecord.manifest.recordId, {
-        text,
-        version: tasraRecord.manifest.version,
-      });
-
-      decryptFailures.remove(tasraRecord.manifest.recordId);
-      setDecryptState({ status: 'decrypted', text });
-    } catch (decryptError) {
-      // The reason is surfaced here (not just swallowed) because every failure
-      // mode in the spec maps to "cannot decrypt" but each has a distinct cause
-      // worth diagnosing — a refused credential, an unreachable verifier agent,
-      // an envelope invariant failure, an AES-GCM auth failure, and so on.
-      console.error('[tasra] decrypt failed:', decryptError);
-      console.error('[tasra] operation signer address:', tasraSession.signer.address);
-      console.error('[tasra] holder DID:', tasraSession.identity.did);
-      setDecryptState({
-        status: 'error',
-        error: decryptError instanceof Error ? decryptError.message : 'Unknown error',
-        balance: isChannelBalanceError(decryptError),
-      });
-    }
-  }, [tasraRecord, tasraSlot, tasraSession]);
 
   // Encrypted file decryption.
   type FileDecryptState =
@@ -524,37 +453,12 @@ export const MessageItem = ({
                   </div>
                 ) : null
               ) : isTasraBody ? (
-                cachedPlaintext || decryptState.status === 'decrypted' ? (
-                  <MessageBody
-                    text={cachedPlaintext ?? (decryptState as { status: 'decrypted'; text: string }).text}
-                    mentions={message.mentions}
-                    channels={message.channels}
-                    onOpenRoom={onOpenRoom}
-                  />
-                ) : decryptState.status === 'loading' ? (
-                  <p className="text-content-muted italic">{t('tasra.decrypting')}</p>
-                ) : decryptFailure ? (
-                  <div className="flex flex-col gap-1">
-                    <p className="text-content-muted italic">
-                      {decryptFailure.balance
-                        ? t('tasra.balanceExhausted')
-                        : `${t('tasra.cannotDecrypt')}${decryptFailure.error ? ` — ${decryptFailure.error}` : ''}`}
-                    </p>
-                    <button
-                      type="button"
-                      onClick={() => void handleDecrypt()}
-                      className="text-content-muted hover:text-content flex items-center gap-1 text-xs italic transition-colors"
-                    >
-                      <Icons.private size={12} />
-                      {t('tasra.retry')}
-                    </button>
-                  </div>
-                ) : (
-                  <p className="text-content-muted flex items-center gap-1.5 italic">
-                    <Icons.private size={14} />
-                    {t('tasra.decrypting')}
-                  </p>
-                )
+                <EncryptedMessageText
+                  record={tasraRecord}
+                  tasraSlot={tasraSlot}
+                  message={message}
+                  onOpenRoom={onOpenRoom}
+                />
               ) : message.encrypted ? (
                 <p className="text-content-muted italic">{t('encrypted')}</p>
               ) : (

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { looksEncrypted, parseTasraSlot } from '../detect';
+import { looksEncrypted, parseTasraSlot, tasraBodyOf } from '../detect';
 
 const slotId = `0x${'a1'.repeat(32)}`;
 
@@ -46,5 +46,27 @@ describe('looksEncrypted', () => {
 
   it('returns false for broken JSON', () => {
     expect(looksEncrypted('{ "manifest": { "schema": "tasra-encrypt/v2" ')).toBe(false);
+  });
+});
+
+describe('tasraBodyOf', () => {
+  const record = (title: string) =>
+    JSON.stringify({
+      manifest: { schema: 'tasra-encrypt/v2', recordId: 'r1', title, version: 0, slotId: `0x${'ab'.repeat(32)}` },
+      envelope: { encryptedAesKey: 'AAAA', aesCiphertext: title === 'file' ? '' : 'QUJD', epoch: 0 },
+    });
+
+  it('shows plain text as written', () => {
+    expect(tasraBodyOf('hello')).toEqual({ kind: 'plain' });
+  });
+
+  it('decrypts a text record, as in a thread whose replies are sealed with the room slot', () => {
+    const body = tasraBodyOf(record('message'));
+    expect(body.kind).toBe('encrypted');
+    expect(body.kind === 'encrypted' && body.record?.manifest.recordId).toBe('r1');
+  });
+
+  it('keeps an encrypted file apart from text', () => {
+    expect(tasraBodyOf(record('file'))).toEqual({ kind: 'encryptedFile' });
   });
 });
