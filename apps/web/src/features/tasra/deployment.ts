@@ -27,7 +27,10 @@ export function resolveTasraDeployment(): ResolvedApplicationManifest {
     const manifest = networkManifest();
     // A release manifest names no coordinator convention, so the build states it; an application
     // deployment document carries its own.
-    resolved = resolveApplicationManifest(manifest, 'contracts' in manifest ? { coordinator: 'lowest-operator-id' } : {});
+    resolved = resolveApplicationManifest(
+      manifest,
+      'contracts' in manifest ? { coordinator: 'lowest-operator-id' } : {},
+    );
   }
   return resolved;
 }

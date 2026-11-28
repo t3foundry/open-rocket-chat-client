@@ -317,7 +317,7 @@ export async function decryptMessage(
   // Validate the envelope against the channel's slot.
   let stepStart = performance.now();
   const envelope = validateEnvelope(tasraRecord, tasraSlot);
-// eslint-disable-next-line no-console
+  // eslint-disable-next-line no-console
   console.log(`[tasra:timing] envelope validation: ${(performance.now() - stepStart).toFixed(1)}ms`);
 
   // Unwrap the data key: the channel session's grant authorizes this message,
@@ -325,15 +325,17 @@ export async function decryptMessage(
   // opens and combines them.
   stepStart = performance.now();
   const dataKeyRaw = await options.unwrapDataKey(tasraSlot, envelope);
-// eslint-disable-next-line no-console
-  console.log(`[tasra:timing] unwrap data key (session grant + keeper committee): ${(performance.now() - stepStart).toFixed(1)}ms`);
+  // eslint-disable-next-line no-console
+  console.log(
+    `[tasra:timing] unwrap data key (session grant + keeper committee): ${(performance.now() - stepStart).toFixed(1)}ms`,
+  );
 
   // `dataKeyRaw` is Uint8Array<ArrayBufferLike>; copy to a plain
   // Uint8Array<ArrayBuffer> so WebCrypto accepts it as BufferSource.
   stepStart = performance.now();
   const dataKey = new Uint8Array(dataKeyRaw);
   dataKeyRaw.fill(0);
-// eslint-disable-next-line no-console
+  // eslint-disable-next-line no-console
   console.log(`[tasra:timing] dataKey copy: ${(performance.now() - stepStart).toFixed(1)}ms`);
 
   try {
@@ -346,14 +348,12 @@ export async function decryptMessage(
     const aad = await sha256(new TextEncoder().encode(`${SCHEMA}:${tasraRecord.manifest.recordId}`));
     const aesKey = await crypto.subtle.importKey('raw', dataKey, { name: 'AES-GCM' }, false, ['decrypt']);
     const plainBytes = new Uint8Array(
-      await crypto.subtle.decrypt(
-        { name: 'AES-GCM', iv: iv as BufferSource, additionalData: aad },
-        aesKey,
-        ciphertext,
-      ),
+      await crypto.subtle.decrypt({ name: 'AES-GCM', iv: iv as BufferSource, additionalData: aad }, aesKey, ciphertext),
     );
-// eslint-disable-next-line no-console
-    console.log(`[tasra:timing] AES-GCM decrypt (sha256 aad + importKey + decrypt): ${(performance.now() - stepStart).toFixed(1)}ms`);
+    // eslint-disable-next-line no-console
+    console.log(
+      `[tasra:timing] AES-GCM decrypt (sha256 aad + importKey + decrypt): ${(performance.now() - stepStart).toFixed(1)}ms`,
+    );
 
     // Verify the document hash.
     stepStart = performance.now();
@@ -361,11 +361,11 @@ export async function decryptMessage(
     if (computedHash !== tasraRecord.manifest.documentSha256) {
       throw new Error('document hash mismatch');
     }
-// eslint-disable-next-line no-console
+    // eslint-disable-next-line no-console
     console.log(`[tasra:timing] document hash verify (sha256 + hex): ${(performance.now() - stepStart).toFixed(1)}ms`);
 
     const text = new TextDecoder().decode(plainBytes);
-// eslint-disable-next-line no-console
+    // eslint-disable-next-line no-console
     console.log(`[tasra:timing] TOTAL decrypt: ${(performance.now() - totalStart).toFixed(1)}ms`);
 
     return text;
@@ -398,7 +398,7 @@ export async function decryptFile(
   // Validate the envelope against the channel's slot (skip aesCiphertext check).
   let stepStart = performance.now();
   const envelope = validateEnvelope(tasraRecord, tasraSlot, { skipAesCiphertext: true });
-// eslint-disable-next-line no-console
+  // eslint-disable-next-line no-console
   console.log(`[tasra:timing] file envelope validation: ${(performance.now() - stepStart).toFixed(1)}ms`);
 
   // Guard: the blob must be at least IV + GCM tag.
@@ -409,13 +409,13 @@ export async function decryptFile(
   // Unwrap the data key through the channel session (see decryptMessage).
   stepStart = performance.now();
   const dataKeyRaw = await options.unwrapDataKey(tasraSlot, envelope);
-// eslint-disable-next-line no-console
+  // eslint-disable-next-line no-console
   console.log(`[tasra:timing] file unwrap data key: ${(performance.now() - stepStart).toFixed(1)}ms`);
 
   stepStart = performance.now();
   const dataKey = new Uint8Array(dataKeyRaw);
   dataKeyRaw.fill(0);
-// eslint-disable-next-line no-console
+  // eslint-disable-next-line no-console
   console.log(`[tasra:timing] file dataKey copy: ${(performance.now() - stepStart).toFixed(1)}ms`);
 
   try {
@@ -427,13 +427,9 @@ export async function decryptFile(
     const aad = await sha256(new TextEncoder().encode(`${SCHEMA}:${tasraRecord.manifest.recordId}`));
     const aesKey = await crypto.subtle.importKey('raw', dataKey, { name: 'AES-GCM' }, false, ['decrypt']);
     const plainBytes = new Uint8Array(
-      await crypto.subtle.decrypt(
-        { name: 'AES-GCM', iv: iv as BufferSource, additionalData: aad },
-        aesKey,
-        ciphertext,
-      ),
+      await crypto.subtle.decrypt({ name: 'AES-GCM', iv: iv as BufferSource, additionalData: aad }, aesKey, ciphertext),
     );
-// eslint-disable-next-line no-console
+    // eslint-disable-next-line no-console
     console.log(`[tasra:timing] file AES-GCM decrypt: ${(performance.now() - stepStart).toFixed(1)}ms`);
 
     // Verify the document hash.
@@ -442,10 +438,10 @@ export async function decryptFile(
     if (computedHash !== tasraRecord.manifest.documentSha256) {
       throw new Error('document hash mismatch');
     }
-// eslint-disable-next-line no-console
+    // eslint-disable-next-line no-console
     console.log(`[tasra:timing] file document hash verify: ${(performance.now() - stepStart).toFixed(1)}ms`);
 
-// eslint-disable-next-line no-console
+    // eslint-disable-next-line no-console
     console.log(`[tasra:timing] TOTAL file decrypt: ${(performance.now() - totalStart).toFixed(1)}ms`);
 
     return plainBytes;

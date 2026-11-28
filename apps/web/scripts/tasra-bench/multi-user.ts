@@ -23,7 +23,8 @@ const log = console.log;
 console.log = () => undefined;
 
 const text = (i: number): string => `message ${i}: ${'lorem ipsum '.repeat(8)}`;
-const sleepUntil = (at: number): Promise<void> => new Promise((resolve) => setTimeout(resolve, Math.max(0, at - Date.now())));
+const sleepUntil = (at: number): Promise<void> =>
+  new Promise((resolve) => setTimeout(resolve, Math.max(0, at - Date.now())));
 
 async function seal(count: number, out: string): Promise<void> {
   const keyRegistry: string = deployment.addresses.KeyRegistry ?? '';
@@ -66,7 +67,8 @@ async function user(file: string, history: number, startAt: number, interval: nu
     joinMs = ms(from);
     from = performance.now();
     const page = await Promise.allSettled(Array.from({ length: Math.max(0, history - 1) }, (_, k) => read(k + 1)));
-    for (const [k, r] of page.entries()) if (r.status === 'rejected') failures.push(`history ${k + 1}: ${String(r.reason).slice(0, 200)}`);
+    for (const [k, r] of page.entries())
+      if (r.status === 'rejected') failures.push(`history ${k + 1}: ${String(r.reason).slice(0, 200)}`);
     historyMs = ms(from);
 
     // Live: every reader gets message i at the same instant.

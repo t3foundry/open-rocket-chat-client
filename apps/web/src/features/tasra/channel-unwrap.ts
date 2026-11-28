@@ -39,8 +39,7 @@ export interface ChannelCiphertext {
 
 /** One message's outcome in a batch: the data key, or the keepers' refusal. */
 export type ChannelDecryptResult =
-  | { ok: true; plaintext: Uint8Array }
-  | { ok: false; error: string; refusals: readonly { status: number }[] };
+  { ok: true; plaintext: Uint8Array } | { ok: false; error: string; refusals: readonly { status: number }[] };
 
 /** The part of an open decrypt session this module uses (`DecryptSession` of the SDK satisfies it). */
 export interface ChannelSession {
@@ -224,7 +223,11 @@ export function createChannelUnwrapper(deps: ChannelUnwrapDeps): ChannelUnwrappe
       if (disposed) return Promise.reject(new Error('cannot decrypt: the session has ended'));
       const state = stateOf(slotId);
       return new Promise<Uint8Array>((resolve, reject) => {
-        state.queue.push({ message: { ciphertext: envelope.ciphertext, identity: envelope.identity }, resolve, reject });
+        state.queue.push({
+          message: { ciphertext: envelope.ciphertext, identity: envelope.identity },
+          resolve,
+          reject,
+        });
         // A full batch goes at once; otherwise the first message of a window starts its timer.
         if (state.queue.length >= maxBatch) flush(state);
         else state.timer ??= setTimeout(() => flush(state), batchWindowMs);

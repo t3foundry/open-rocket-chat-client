@@ -67,7 +67,10 @@ function manifest(): ApplicationManifest {
 }
 
 const described = manifest();
-const resolved = resolveApplicationManifest(described, 'contracts' in described ? { coordinator: 'lowest-operator-id' } : {});
+const resolved = resolveApplicationManifest(
+  described,
+  'contracts' in described ? { coordinator: 'lowest-operator-id' } : {},
+);
 export const deployment = resolved.deployment;
 export const chainId = deployment.chainId;
 export const slot = env('SLOT_ID') as Hex;
@@ -90,12 +93,18 @@ const agentPolicy = {
 
 const policy = /^([1-9][0-9]*)\/([1-9][0-9]*)$/.exec(optional('VERIFIER_POLICY') ?? '');
 if (optional('VERIFIER_POLICY') && !policy) throw new Error('VERIFIER_POLICY must be <committee>/<quorum>, e.g. 3/2');
-const snapshotHosts = (optional('SNAPSHOT_HOSTS') ?? '').split(',').map((url) => url.trim()).filter(Boolean);
+const snapshotHosts = (optional('SNAPSHOT_HOSTS') ?? '')
+  .split(',')
+  .map((url) => url.trim())
+  .filter(Boolean);
 
 const credential = file('SD_JWT_FILE');
 const holder = ed25519HolderKey(b64urlDecode(file('HOLDER_KEY_FILE')));
 // The reader's own signing key. Any key may open a session: the slot's rule decides.
-const signer = createLocalWallet(deployment, optional('SIGNER_KEY') ? { privateKey: env('SIGNER_KEY') as Hex } : {}).signer;
+const signer = createLocalWallet(
+  deployment,
+  optional('SIGNER_KEY') ? { privateKey: env('SIGNER_KEY') as Hex } : {},
+).signer;
 
 /**
  * What `createChannelUnwrapper` needs, wired for Node: the app's own session opener over a file

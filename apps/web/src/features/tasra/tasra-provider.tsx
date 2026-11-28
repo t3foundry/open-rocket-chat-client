@@ -78,7 +78,9 @@ export const TasraProvider = ({ children }: { children: ReactNode }) => {
     const cache = createCredentialCache(async (id) => {
       const callStart = performance.now();
       const result = await client.tasra.issueDocumentReader({ slotId: id, did: identity.did });
-      console.log(`[tasra:timing]   HTTP POST /tasra/credentials/document-reader round trip: ${(performance.now() - callStart).toFixed(1)}ms`);
+      console.log(
+        `[tasra:timing]   HTTP POST /tasra/credentials/document-reader round trip: ${(performance.now() - callStart).toFixed(1)}ms`,
+      );
       return result.credential;
     });
 

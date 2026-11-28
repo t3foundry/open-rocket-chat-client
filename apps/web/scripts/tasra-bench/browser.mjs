@@ -60,11 +60,14 @@ async function open(label, account = sender) {
     if (phase) profile.phases.set(phase[1], [...(profile.phases.get(phase[1]) ?? []), Number(phase[2])]);
     else if (/\[tasra:timing\] TOTAL decrypt:/.test(text)) profile.decrypted++;
     else if (/\[tasra:timing\]/.test(text)) return;
-    else if (message.type() === 'error' || /decrypt|tasra/i.test(text)) profile.problems.push(`${message.type()}: ${text.slice(0, 400)}`);
+    else if (message.type() === 'error' || /decrypt|tasra/i.test(text))
+      profile.problems.push(`${message.type()}: ${text.slice(0, 400)}`);
   });
   page.on('pageerror', (error) => profile.problems.push(`pageerror: ${error.message.slice(0, 400)}`));
   page.on('requestfailed', (request) =>
-    profile.problems.push(`request failed: ${request.method()} ${request.url().slice(0, 120)} ${request.failure()?.errorText}`),
+    profile.problems.push(
+      `request failed: ${request.method()} ${request.url().slice(0, 120)} ${request.failure()?.errorText}`,
+    ),
   );
 
   await page.goto(web);
@@ -87,12 +90,14 @@ async function open(label, account = sender) {
 const failuresOf = (profile) => profile.problems.filter((problem) => problem.includes('decrypt failed'));
 /** Keeper requests a profile has made: one per single decrypt and one per batch. */
 const requestsOf = (profile) =>
-  [...profile.phases].filter(([phase]) => phase.startsWith('session-decrypt')).reduce((sum, [, samples]) => sum + samples.length, 0);
+  [...profile.phases]
+    .filter(([phase]) => phase.startsWith('session-decrypt'))
+    .reduce((sum, [, samples]) => sum + samples.length, 0);
 
 /** Wait until the profile has stopped decrypting (its existing history is done). Returns when it last progressed. */
 async function settled(profile, quietMs = 3000) {
   let last = performance.now();
-  for (let seen = -1; ; ) {
+  for (let seen = -1; ;) {
     const now = profile.decrypted + failuresOf(profile).length;
     if (now !== seen) {
       seen = now;
@@ -106,7 +111,9 @@ const report = (profile) => {
   for (const [phase, samples] of profile.phases) summarize(`  ${profile.label} phase ${phase}`, samples);
   const failures = failuresOf(profile);
   if (failures.length) {
-    console.log(`  ${profile.label} failures:\n   ${[...new Set(failures.map((p) => p.split('\n')[0]))].slice(0, 6).join('\n   ')}`);
+    console.log(
+      `  ${profile.label} failures:\n   ${[...new Set(failures.map((p) => p.split('\n')[0]))].slice(0, 6).join('\n   ')}`,
+    );
   }
 };
 

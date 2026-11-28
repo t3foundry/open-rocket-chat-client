@@ -554,11 +554,9 @@ export const Composer = ({
                 0,
                 { chainId: deployment!.chainId, keyRegistry: deployment!.keyRegistry },
               );
-              uploadFile = new File(
-                [new Uint8Array(encryptedBlob)],
-                `${item.file.name}.tasra`,
-                { type: 'application/octet-stream' },
-              );
+              uploadFile = new File([new Uint8Array(encryptedBlob)], `${item.file.name}.tasra`, {
+                type: 'application/octet-stream',
+              });
               textPayload = JSON.stringify(record);
             } else {
               uploadFile = item.file;

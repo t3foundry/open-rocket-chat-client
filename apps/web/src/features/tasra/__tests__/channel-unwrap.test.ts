@@ -90,7 +90,8 @@ describe('createChannelUnwrapper', () => {
     const { session, calls } = fakeSession();
     let release!: (opened: ChannelSession) => void;
     const openSession = vi.fn(
-      (_slot: `0x${string}`, _first: ChannelCiphertext) => new Promise<ChannelSession>((resolve) => (release = resolve)),
+      (_slot: `0x${string}`, _first: ChannelCiphertext) =>
+        new Promise<ChannelSession>((resolve) => (release = resolve)),
     );
     const unwrapper = createChannelUnwrapper({ openSession, maxBatch: 2 });
 

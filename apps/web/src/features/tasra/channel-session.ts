@@ -47,7 +47,12 @@ export interface ChannelSessionConfig extends Omit<DecryptSessionConfig, 'presen
  */
 export async function presentReaderCredential(
   session: WalletSession,
-  options: { identity: Pick<TasraIdentity, 'holder'>; credential: string; fetchImpl?: typeof fetch; signal?: AbortSignal },
+  options: {
+    identity: Pick<TasraIdentity, 'holder'>;
+    credential: string;
+    fetchImpl?: typeof fetch;
+    signal?: AbortSignal;
+  },
 ): Promise<void> {
   const fetchImpl = options.fetchImpl ?? fetch;
   const signal = options.signal;
@@ -60,7 +65,12 @@ export async function presentReaderCredential(
 
   const plan = planPresentation(request, [{ sdJwt: options.credential }]);
   if (!plan.chosen) throw new Error('cannot decrypt: the reader credential does not answer the channel rule');
-  const built = buildResponse({ ro: request, candidate: plan.chosen, holder: options.identity.holder, disclose: 'all' });
+  const built = buildResponse({
+    ro: request,
+    candidate: plan.chosen,
+    holder: options.identity.holder,
+    disclose: 'all',
+  });
   if (!built.encrypted || !built.form.response) throw new Error('cannot decrypt: the presentation must be encrypted');
   signal?.throwIfAborted();
   await submitResponse(request, built, fetchImpl);

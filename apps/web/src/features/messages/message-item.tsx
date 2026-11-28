@@ -11,7 +11,12 @@ import { decryptMessage, decryptFile } from '@/features/tasra/crypto';
 import { isChannelBalanceError } from '@/features/tasra/channel-unwrap';
 import { decryptedCache } from '@/features/tasra/decrypt-cache';
 import { decryptFailures } from '@/features/tasra/decrypt-failures';
-import { looksEncrypted, isEncryptedFileRecord, parseEncryptedFileRecord, type EncryptedRecord } from '@/features/tasra/detect';
+import {
+  looksEncrypted,
+  isEncryptedFileRecord,
+  parseEncryptedFileRecord,
+  type EncryptedRecord,
+} from '@/features/tasra/detect';
 import { useTasraSession } from '@/features/tasra/tasra-provider';
 import { copyText } from '@/lib/clipboard';
 import { cn } from '@/lib/cn';
@@ -254,7 +259,9 @@ export const MessageItem = ({
         const encryptedBlob = new Uint8Array(await response.arrayBuffer());
 
         // Decrypt.
-        const plainBytes = await decryptFile(fileRecord, encryptedBlob, tasraSlot, { unwrapDataKey: tasraSession.unwrapDataKey });
+        const plainBytes = await decryptFile(fileRecord, encryptedBlob, tasraSlot, {
+          unwrapDataKey: tasraSession.unwrapDataKey,
+        });
 
         // Create a blob URL for download. The blob is eligible for garbage
         // collection once the URL is revoked (on unmount or re-decrypt).
@@ -324,40 +331,37 @@ export const MessageItem = ({
   }, [copied]);
 
   /** Every attachment on this row, so the lightbox can page through them. */
-  const mediaItems: MediaItem[] = useMemo(
-    () => {
-      // When an encrypted file has been decrypted, substitute the blob URL and
-      // the original filename so images/videos render inline instead of
-      // appearing as nameless documents.
-      const isDecrypted = isEncryptedFile && fileDecryptState.status === 'decrypted';
+  const mediaItems: MediaItem[] = useMemo(() => {
+    // When an encrypted file has been decrypted, substitute the blob URL and
+    // the original filename so images/videos render inline instead of
+    // appearing as nameless documents.
+    const isDecrypted = isEncryptedFile && fileDecryptState.status === 'decrypted';
 
-      return messages.flatMap((entry) =>
-        entry.files.map((file) => {
-          if (isDecrypted && fileDecryptState.status === 'decrypted') {
-            return {
-              id: file.id,
-              url: fileDecryptState.blobUrl,
-              name: fileDecryptState.fileName,
-              mimeType: null,
-              kind: mediaKindOf(null, fileDecryptState.fileName),
-              sizeBytes: fileDecryptState.sizeBytes,
-            };
-          }
-
+    return messages.flatMap((entry) =>
+      entry.files.map((file) => {
+        if (isDecrypted && fileDecryptState.status === 'decrypted') {
           return {
             id: file.id,
-            url: client.mediaUrl(file.url),
-            thumbnailUrl: file.thumbnailUrl ? client.mediaUrl(file.thumbnailUrl) : null,
-            name: file.name,
-            mimeType: file.mimeType,
-            kind: mediaKindOf(file.mimeType, file.name),
-            sizeBytes: file.size,
+            url: fileDecryptState.blobUrl,
+            name: fileDecryptState.fileName,
+            mimeType: null,
+            kind: mediaKindOf(null, fileDecryptState.fileName),
+            sizeBytes: fileDecryptState.sizeBytes,
           };
-        }),
-      );
-    },
-    [client, messages, isEncryptedFile, fileDecryptState],
-  );
+        }
+
+        return {
+          id: file.id,
+          url: client.mediaUrl(file.url),
+          thumbnailUrl: file.thumbnailUrl ? client.mediaUrl(file.thumbnailUrl) : null,
+          name: file.name,
+          mimeType: file.mimeType,
+          kind: mediaKindOf(file.mimeType, file.name),
+          sizeBytes: file.size,
+        };
+      }),
+    );
+  }, [client, messages, isEncryptedFile, fileDecryptState]);
 
   // Images and video are laid out as a grid of square crops; documents get a
   // grid of their own, of cards rather than crops — a file with no picture of
@@ -397,8 +401,7 @@ export const MessageItem = ({
   // decrypted render their content inline as previews, so the body label is
   // redundant — skip it to avoid a floating empty bubble.
   const isDecryptedFile = isEncryptedFile && fileDecryptState.status === 'decrypted';
-  const hasBody =
-    (message.encrypted && !isDecryptedFile) || (message.text.trim().length > 0 && !isDecryptedFile);
+  const hasBody = (message.encrypted && !isDecryptedFile) || (message.text.trim().length > 0 && !isDecryptedFile);
 
   // A message that is only a quote or only a code block is drawn by that block
   // alone — the bubble around it would be a frame around a frame.
@@ -673,14 +676,10 @@ export const MessageItem = ({
                           title={fileDecryptState.fileName}
                           className={cn(
                             'border-line bg-app hover:bg-sunken rounded-lg border transition-colors',
-                            asFileGrid
-                              ? 'flex h-full flex-col gap-1.5 p-2.5'
-                              : 'flex items-center gap-2.5 px-3 py-2',
+                            asFileGrid ? 'flex h-full flex-col gap-1.5 p-2.5' : 'flex items-center gap-2.5 px-3 py-2',
                           )}
                         >
-                          <span
-                            className={cn('text-content-muted', asFileGrid && 'flex items-center justify-between')}
-                          >
+                          <span className={cn('text-content-muted', asFileGrid && 'flex items-center justify-between')}>
                             {(() => {
                               const DecIcon = Icons[fileIconOf(item.mimeType, displayName)];
                               return <DecIcon size={20} />;
@@ -717,18 +716,12 @@ export const MessageItem = ({
                           className={cn(
                             'border-line bg-app hover:bg-sunken rounded-lg border transition-colors text-left',
                             isDecrypting && 'cursor-wait opacity-70',
-                            asFileGrid
-                              ? 'flex h-full flex-col gap-1.5 p-2.5'
-                              : 'flex items-center gap-2.5 px-3 py-2',
+                            asFileGrid ? 'flex h-full flex-col gap-1.5 p-2.5' : 'flex items-center gap-2.5 px-3 py-2',
                           )}
                         >
-                          <span
-                            className={cn('text-content-muted', asFileGrid && 'flex items-center justify-between')}
-                          >
+                          <span className={cn('text-content-muted', asFileGrid && 'flex items-center justify-between')}>
                             <Icons.private size={20} />
-                            {asFileGrid && !isDecrypting ? (
-                              <Icons.private size={14} className="text-accent" />
-                            ) : null}
+                            {asFileGrid && !isDecrypting ? <Icons.private size={14} className="text-accent" /> : null}
                           </span>
                           <span className="min-w-0">
                             <span
@@ -744,9 +737,7 @@ export const MessageItem = ({
                                 {t('tasra.decrypting')}
                               </span>
                             ) : isError ? (
-                              <span className="text-danger block text-[11px]">
-                                {t('tasra.cannotDecrypt')}
-                              </span>
+                              <span className="text-danger block text-[11px]">{t('tasra.cannotDecrypt')}</span>
                             ) : (
                               <>
                                 {item.sizeBytes ? (
