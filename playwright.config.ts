@@ -6,7 +6,7 @@ import { defineConfig, devices } from '@playwright/test';
  * WebSocket upgrades, proxied media) only exist where they meet.
  *
  * Start the dependencies first:
- *   (gateway repo)  pnpm run rc:up && pnpm --filter @open-rocket-chat/gateway dev
+ *   (gateway repo)  pnpm run rc:up && pnpm --dir apps/gateway dev
  *   (this repo)     pnpm --filter @open-rocket-chat/web dev
  */
 export default defineConfig({

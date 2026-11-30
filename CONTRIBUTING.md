@@ -20,7 +20,7 @@ your-workspace/
 # gateway checkout
 pnpm install && pnpm run build
 pnpm run rc:up
-pnpm --filter @open-rocket-chat/gateway dev
+pnpm --dir apps/gateway dev
 
 # here
 pnpm install
