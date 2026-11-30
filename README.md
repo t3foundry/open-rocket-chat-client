@@ -146,7 +146,7 @@ You need the gateway and a Rocket.Chat server. The gateway repository ships a Do
 pnpm install && pnpm run build
 pnpm run rc:up
 cp apps/gateway/.env.example apps/gateway/.env
-pnpm --filter @open-rocket-chat/gateway dev      # http://localhost:4000
+pnpm --dir apps/gateway dev                    # http://localhost:4000
 
 # 2. This repository
 pnpm install
@@ -154,6 +154,8 @@ pnpm --filter @open-rocket-chat/web dev          # http://localhost:5173
 ```
 
 Sign in with `admin` / `admin-password-123` — the credentials the Compose file seeds.
+
+For local Tasra development, follow the [local setup runbook](docs/local-tasra-runbook.md), including the separate credential issuer and status-list requirements for decryption.
 
 The two repositories are developed side by side. This one resolves `@t3foundry/open-rocket-chat-api-contract` from a sibling checkout via a pnpm `link:` override, so both must sit in the same parent directory until the packages are published to npm. See [CONTRIBUTING.md](CONTRIBUTING.md).
 
